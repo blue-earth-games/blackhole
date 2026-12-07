@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#1c1040"/><stop offset="1" stop-color="#05030c"/></radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset=".35" stop-color="#ff9a3d" stop-opacity=".7"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="disk" x1="0" x2="1"><stop offset="0" stop-color="#ff5a1a"/><stop offset=".5" stop-color="#fff3c8"/><stop offset="1" stop-color="#ff5a1a"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="230" fill="url(#halo)"/>
+  <ellipse cx="256" cy="262" rx="210" ry="56" fill="none" stroke="url(#disk)" stroke-width="30" transform="rotate(-10 256 256)"/>
+  <path d="M146 246a112 112 0 0 1 220 0" fill="none" stroke="#ffd9a0" stroke-width="16" opacity=".8"/>
+  <circle cx="256" cy="256" r="100" fill="#000"/>
+  <circle cx="256" cy="256" r="104" fill="none" stroke="#fff3c8" stroke-width="5"/>
+  <path d="M60 268a196 50 -10 0 0 392 -66" fill="none" stroke="url(#disk)" stroke-width="30" transform="rotate(-10 256 256)" opacity="0"/>
+  <path d="M48 300 Q256 380 464 222" fill="none" stroke="url(#disk)" stroke-width="26" stroke-linecap="round"/>
+</svg>

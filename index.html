@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#06040f">
+<title>暴食のブラックホール</title>
+<meta name="description" content="隕石から都市、惑星、恒星、銀河まで。成長していく宇宙をぜんぶ飲みこむ、ブラックホールの放置・クリッカーゲーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ブラックホール">
+<meta property="og:title" content="暴食のブラックホール">
+<meta property="og:description" content="成長していく宇宙を、ぜんぶ飲みこめ。ブラックホールの放置・クリッカーゲーム。">
+<meta property="og:image" content="https://blue-earth-games.github.io/blackhole/icons/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かな宇宙で、なにもかもを飲みこんでいく快感
+   PICTURE: 画面の主役は降着円盤が光るブラックホール。獲物が渦を巻いて吸いこまれる
+   COLOUR and TYPE: 黒に近い藍、降着円盤の橙と白、強化は紫 / Dela Gothic One + Zen Kaku Gothic New
+   LAYOUT: 全画面のキャンバス、縦画面は下に強化パネル、横画面は右にパネル */
+:root{color-scheme:dark;--bg:#06040f;--panel:#0f0b22ee;--ink:#f1ecff;--dim:#a79fcb;--hot:#ff9a3d;--gold:#ffd36b;--vio:#9a6bff;--line:#2a2252;--ok:#7dffb1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.hud{position:fixed;left:0;top:0;padding:max(10px,env(safe-area-inset-top)) 14px 0 max(14px,env(safe-area-inset-left));pointer-events:none;text-shadow:0 2px 8px #000}
+.hud .ttl{font:400 13px "Dela Gothic One",sans-serif;color:var(--dim);letter-spacing:.06em}
+.hud .mass{font:400 clamp(26px,6vw,40px)/1.1 "Dela Gothic One",sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.hud .ips{font-size:14px;color:var(--gold);font-weight:700}
+.hud .prey{font-size:13px;color:var(--dim);margin-top:4px;max-width:62vw}
+.hud .fever{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:linear-gradient(90deg,#ffcf4d,#ff7a3d);color:#2a1200;font-weight:700;font-size:13px}
+.tools{position:fixed;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 0;display:flex;gap:8px}
+.tb{min-width:44px;height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:#0f0b22cc;color:var(--ink);font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tb.off{color:#665e88;text-decoration:line-through}
+.panel{position:fixed;left:0;right:0;bottom:0;height:44%;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:860px) and (min-aspect-ratio:1/1){.panel{left:auto;top:0;width:390px;height:100%;border-radius:0;border-top:0;border-left:1px solid var(--line)}}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 10px 0}
+.tab{height:40px;border:0;border-radius:10px 10px 0 0;background:transparent;color:var(--dim);font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer;position:relative}
+.tab[aria-selected=true]{color:#fff;background:#1a1438}
+.tab .dot{position:absolute;top:7px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--hot);box-shadow:0 0 8px var(--hot)}
+.body{flex:1;overflow-y:auto;padding:10px 12px 16px;background:#1a1438;margin:0 10px;border-radius:0 0 12px 12px;scrollbar-width:thin}
+.panel>.body{margin-bottom:8px}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bm{display:flex;gap:4px;margin-left:auto}
+.bm button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--dim);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.bm button.on{background:var(--vio);color:#fff;border-color:var(--vio)}
+.small{font-size:12px;color:var(--dim)}
+.up{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 10px;margin:0 0 7px;border-radius:12px;border:1px solid var(--line);background:#120e2a;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.up:disabled{cursor:default}
+.up .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#1f1844}
+.up .ic svg{width:26px;height:26px}
+.up .nm{display:block;font-weight:700;font-size:15px}.up .nm small{color:var(--dim);font-weight:400;margin-left:6px}
+.up .ef{display:block;font-size:12px;color:var(--dim);line-height:1.35}
+.up .cs{font:400 14px "Dela Gothic One",sans-serif;padding:6px 10px;border-radius:9px;background:#2a2252;color:#776fa0;white-space:nowrap;text-align:center;min-width:76px}
+.up.can{border-color:#5a3fb8}.up.can .cs{background:linear-gradient(180deg,#b78bff,#7d4dff);color:#fff;box-shadow:0 0 14px #7d4dff88}
+.up.can:active{transform:scale(.98)}
+.up.maxed .cs{background:#1f1844;color:var(--ok)}
+.card{padding:12px;border-radius:12px;background:#120e2a;border:1px solid var(--line);margin-bottom:10px}
+.card h3{margin:0 0 6px;font:400 17px "Dela Gothic One",sans-serif}
+.card p{margin:0 0 8px;color:var(--dim);font-size:14px}
+.big{display:block;width:100%;min-height:50px;border:0;border-radius:12px;font:400 17px "Dela Gothic One",sans-serif;cursor:pointer;color:#fff;background:linear-gradient(180deg,#ff8a4d,#d8361f);box-shadow:0 0 22px #ff5a2a66}
+.big:disabled{background:#2a2252;color:#776fa0;box-shadow:none;cursor:default}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}.kv span{color:var(--dim)}.kv b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.dex{padding:6px;border-radius:10px;background:#0b0820;border:1px solid var(--line);text-align:center;font-size:12px;line-height:1.3}
+.dex canvas{display:block;width:56px;height:56px;margin:0 auto 2px}
+.dex b{display:block;font-size:12px}.dex span{color:var(--dim)}
+.ach{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.ach i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:#2a2252;color:#776fa0}
+.ach.got i{background:var(--gold);color:#2a1200}
+.ach b{display:block}.ach span{color:var(--dim)}
+.sbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sb{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;font:700 13px "Zen Kaku Gothic New",sans-serif;text-decoration:none;color:#fff;background:#000;border:1px solid #333;cursor:pointer}
+.sb.line{background:#06c755;border-color:#06c755}.sb.alt{background:transparent;border-color:var(--line);color:var(--ink)}
+.stext{white-space:pre-wrap;font-size:13px;margin:0 0 8px;color:var(--ink);user-select:all;-webkit-user-select:all}
+.kofi{display:block;padding:12px;border-radius:12px;text-align:center;font-weight:700;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:#120e2a;margin-bottom:10px}
+.kofi:hover{border-color:var(--gold);color:var(--gold)}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.opt button,.ghost{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#120e2a;color:var(--ink);font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.ghost.danger{color:#ff8f8f;border-color:#5a2a3a}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.modal{position:fixed;inset:0;display:grid;place-items:center;background:#000a;z-index:9;padding:20px}
+.modal[hidden]{display:none}
+.modal .box{max-width:360px;width:100%;padding:20px;border-radius:16px;background:#120e2a;border:1px solid var(--vio);text-align:center;box-shadow:0 0 40px #7d4dff55}
+.modal h2{margin:0 0 8px;font:400 22px "Dela Gothic One",sans-serif}
+.modal p{margin:0 0 14px;color:var(--dim)}
+.modal .val{font:400 28px "Dela Gothic One",sans-serif;color:var(--gold);margin:0 0 14px}
+.hint{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;color:#fff;font-weight:700;font-size:14px;text-shadow:0 2px 6px #000;opacity:.85;animation:bob 1.4s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.hint{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="ブラックホールの画面。タップで潮汐パルス"></canvas>
+
+<div class="hud" aria-live="off">
+  <div class="ttl" data-i18n="title">暴食のブラックホール</div>
+  <div class="mass" id="mass">0</div>
+  <div class="ips" id="ips">0 /s</div>
+  <div class="prey" id="prey"></div>
+  <div id="feverBox" hidden><span class="fever" id="fever"></span></div>
+</div>
+<div class="tools">
+  <button class="tb" id="sndBtn" type="button" aria-label="効果音">SE</button>
+  <button class="tb" id="bgmBtn" type="button" aria-label="BGM">BGM</button>
+  <button class="tb" id="langBtn" type="button">EN</button>
+</div>
+<div class="hint" id="hint" data-i18n="hint">画面をタップして吸いこめ！</div>
+
+<section class="panel" id="panel">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="up" aria-selected="true" data-i18n="tUp">強化</button>
+    <button class="tab" role="tab" data-tab="pr" aria-selected="false"><span data-i18n="tPr">転生</span><i class="dot" id="prDot" hidden></i></button>
+    <button class="tab" role="tab" data-tab="rec" aria-selected="false"><span data-i18n="tRec">記録</span><i class="dot" id="recDot" hidden></i></button>
+    <button class="tab" role="tab" data-tab="set" aria-selected="false" data-i18n="tSet">設定</button>
+  </div>
+  <div class="body" id="pane-up">
+    <div class="row"><span class="small" id="buyHint" data-i18n="buyHint">まとめ買い</span>
+      <div class="bm" id="bm"><button data-n="1" class="on">×1</button><button data-n="10">×10</button><button data-n="max">MAX</button></div></div>
+    <div id="ups"></div>
+  </div>
+  <div class="body" id="pane-pr" hidden>
+    <div class="card">
+      <h3 data-i18n="crunchH">ビッグクランチ</h3>
+      <p data-i18n="crunchP">宇宙をまるごと一点に潰して、新しい宇宙で生まれ直す。強化と質量はリセットされるが、手に入れた暗黒物質が次の宇宙のすべてを強くする。</p>
+      <div class="kv"><span data-i18n="dmNow">暗黒物質</span><b id="dmNow">0</b></div>
+      <div class="kv"><span data-i18n="dmMult">いまの倍率（吸引力・獲得量）</span><b id="dmMult">×1</b></div>
+      <div class="kv"><span data-i18n="dmGain">転生でもらえる暗黒物質</span><b id="dmGain">0</b></div>
+      <div class="kv"><span data-i18n="dmAfter">転生後の倍率</span><b id="dmAfter">×1</b></div>
+      <p class="small" id="dmNext" style="margin:8px 0"></p>
+      <button class="big" id="crunch" type="button" data-i18n="crunchBtn">ビッグクランチ！</button>
+    </div>
+    <div class="card"><p class="small" data-i18n="crunchTip" style="margin:0">ヒント：暗黒物質は「この宇宙で飲みこんだ質量」が多いほど増える。伸びが止まったら転生どき。</p></div>
+  </div>
+  <div class="body" id="pane-rec" hidden>
+    <div class="card" id="shareCard">
+      <h3 data-i18n="shareH">記録をシェア</h3>
+      <p class="stext" id="shareText"></p>
+      <div class="sbtns">
+        <a id="shX" class="sb" target="_blank" rel="noopener">X</a>
+        <a id="shTh" class="sb" target="_blank" rel="noopener">Threads</a>
+        <a id="shLine" class="sb line" target="_blank" rel="noopener">LINE</a>
+        <button id="shCopy" class="sb alt" type="button" data-i18n="copy">コピー</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="statsH">記録</h3>
+      <div id="stats"></div>
+    </div>
+    <div class="card"><h3 data-i18n="dexH">飲みこんだもの図鑑</h3><div class="grid" id="dex"></div></div>
+    <div class="card"><h3><span data-i18n="achH">実績</span> <small class="small" id="achSum"></small></h3><div id="achs"></div></div>
+  </div>
+  <div class="body" id="pane-set" hidden>
+    <a class="kofi" href="https://ko-fi.com/blueearthgames" target="_blank" rel="noopener" data-i18n="kofi">☕ 開発者を応援する（$1〜）</a>
+    <div class="opt"><span data-i18n="oSnd">効果音</span><button id="oSnd" type="button"></button></div>
+    <div class="opt"><span data-i18n="oBgm">BGM</span><button id="oBgm" type="button"></button></div>
+    <div class="opt"><span data-i18n="oLang">言語 / Language</span><button id="oLang" type="button"></button></div>
+    <div class="opt"><span data-i18n="oFx">画面ゆれ</span><button id="oFx" type="button"></button></div>
+    <div class="card" style="margin-top:12px">
+      <h3 data-i18n="howH">遊び方</h3>
+      <p data-i18n-html="how">画面をタップすると潮汐パルスで獲物を削る（獲物を直接タップするとよく効く）。範囲に入った獲物は自動で吸いこまれる。質量で強化して、もっと大きな獲物へ。獲物は放っておくと成長して手ごわくなるが、そのぶん質量も増える。金色の彗星をタップすると重力フィーバー。PCはスペースキーでもパルス。</p>
+    </div>
+    <p class="small" data-i18n="saveNote">データはこの端末のブラウザに自動保存されます。閉じているあいだも少しだけ吸いこみ続けます（最大8時間）。</p>
+    <button class="ghost danger" id="wipe" type="button" data-i18n="wipe">データを消して最初から</button>
+    <p class="small" style="margin-top:14px">© 2026 <a href="https://blue-earth-games.github.io/" style="color:var(--dim)">Blue Earth Games</a></p>
+  </div>
+</section>
+
+<div class="modal" id="modal" hidden><div class="box"><h2 id="mH"></h2><p id="mP"></p><div class="val" id="mV"></div><button class="big" id="mOk" type="button">OK</button></div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2;
+// ===== 言語：サイトと共通の設定（beg-lang）。#en / #ja でも切り替え可 =====
+let lang='ja';try{lang=localStorage.getItem('beg-lang')||(/^ja/i.test(navigator.language||'ja')?'ja':'en')}catch(e){}
+if(location.hash==='#en'||location.hash==='#ja')lang=location.hash.slice(1);
+
+const TN={ja:['隕石','人工衛星','浮遊都市','月','惑星','ガス巨星','恒星','中性子星','星雲','銀河','銀河団','超銀河団','宇宙'],
+          en:['Meteor','Satellite','Sky City','Moon','Planet','Gas Giant','Star','Neutron Star','Nebula','Galaxy','Galaxy Cluster','Supercluster','Universe']};
+const tierName=t=>t<13?TN[lang][t]:(lang==='ja'?'多元宇宙 '+roman(t-12):'Multiverse '+roman(t-12));
+function roman(n){if(n>39)return String(n);const r=[['X',10],['IX',9],['V',5],['IV',4],['I',1]];let s='';for(const[a,v]of r)while(n>=v){s+=a;n-=v}return s}
+
+const T={
+ja:{title:'暴食のブラックホール',hint:'画面をタップして吸いこめ！',tUp:'強化',tPr:'転生',tRec:'記録',tSet:'設定',buyHint:'まとめ買い',
+ crunchH:'ビッグクランチ',crunchP:'宇宙をまるごと一点に潰して、新しい宇宙で生まれ直す。強化と質量はリセットされるが、手に入れた暗黒物質が次の宇宙のすべてを強くする。',
+ dmNow:'暗黒物質',dmMult:'いまの倍率（吸引力・獲得量）',dmGain:'転生でもらえる暗黒物質',dmAfter:'転生後の倍率',crunchBtn:'ビッグクランチ！',
+ crunchTip:'ヒント：暗黒物質は「この宇宙で飲みこんだ質量」が多いほど増える。伸びが止まったら転生どき。',
+ dmNeed:x=>'この宇宙であと '+x+' 飲みこむと暗黒物質が手に入る',dmNext:x=>'次の1個まで あと '+x,
+ shareH:'記録をシェア',copy:'コピー',copied:'コピーした',statsH:'記録',dexH:'飲みこんだもの図鑑',achH:'実績',achSum:(a,b,p)=>a+'/'+b+'（獲得量 +'+p+'%）',
+ kofi:'☕ 開発者を応援する（$1〜）',oSnd:'効果音',oBgm:'BGM',oLang:'言語 / Language',oFx:'画面ゆれ',on:'ON',off:'OFF',langName:'日本語',
+ howH:'遊び方',how:'画面をタップすると<b>潮汐パルス</b>で獲物を削る（獲物を直接タップするとよく効く）。範囲に入った獲物は自動で吸いこまれる。質量で強化して、もっと大きな獲物へ。獲物は放っておくと<b>成長</b>して手ごわくなるが、そのぶん質量も増える。<b>金色の彗星</b>をタップすると重力フィーバー。PCはスペースキーでもパルス。',
+ saveNote:'データはこの端末のブラウザに自動保存されます。閉じているあいだも少しだけ吸いこみ続けます（最大8時間）。',wipe:'データを消して最初から',wipeQ:'ほんとうに全部消しますか？（元に戻せません）',
+ prey:(a,b)=>'獲物：'+a+'〜'+b,prey1:a=>'獲物：'+a,tooBig:n=>'「'+n+'」は手ごわくて近づかない。吸引力と重力の腕をきたえよう',preyNext:(n,l)=>'次の獲物「'+n+'」は 事象の地平面 Lv'+l+' で出現',
+ st:['この宇宙で飲みこんだ質量','これまでに飲みこんだ質量','飲みこんだ数','いちばん大きな獲物','転生回数','最大コンボ','プレイ時間'],
+ u:{pull:'吸引力',size:'事象の地平面',arms:'重力の腕',tap:'潮汐パルス',auto:'自動パルス',val:'降着円盤',spawn:'重力井戸'},
+ ue:{pull:(a,b)=>'獲物を削る力 毎秒 '+a+' → '+b,size:(a,b)=>'大きくなり、より大きな獲物が現れる。'+a+(b?'／次：'+b:''),arms:(a,b)=>'同時に吸いこめる数 '+a+' → '+b,
+  tap:(a,b)=>'1タップの威力 '+a+' → '+b,auto:(a,b)=>'自動でパルス 毎秒 '+a+' 回 → '+b,val:(a,b)=>'手に入る質量 ×'+a+' → ×'+b,spawn:(a,b)=>'獲物の数・出現の速さ '+a+' → '+b},
+ sizeNow:n=>'いまは「'+n+'」まで',sizeNext:(n,l)=>'Lv'+l+'で「'+n+'」',max:'MAX',lv:'Lv',
+ newPrey:'新たな獲物',ate:n=>n+'を飲みこんだ',fever:s=>'重力フィーバー ×5　残り'+s+'秒',feverOn:'重力フィーバー！',feverSub:'20秒間、獲得量×5',
+ welcome:'おかえりなさい',away:t=>'留守のあいだ（'+t+'）にも、ブラックホールは吸いこみ続けていた。',
+ crunched:'新しい宇宙が生まれた',crunchedP:'暗黒物質を手に入れた',combo:'COMBO',achGot:'実績',
+ hms:(h,m)=>(h?h+'時間':'')+m+'分',
+ shareT:(n,m,p)=>'ブラックホールになって「'+n+'」まで飲みこんだ！\n飲みこんだ質量 '+m+(p?' / 転生 '+p+'回':'')+'\n#暴食のブラックホール'},
+en:{title:'Hungry Black Hole',hint:'Tap the screen to swallow!',tUp:'Upgrades',tPr:'Rebirth',tRec:'Records',tSet:'Settings',buyHint:'Buy amount',
+ crunchH:'Big Crunch',crunchP:'Crush the whole universe into one point and be born again in a new one. Upgrades and mass reset, but the Dark Matter you gain makes everything stronger in the next universe.',
+ dmNow:'Dark Matter',dmMult:'Current bonus (gravity & mass)',dmGain:'Dark Matter from a crunch',dmAfter:'Bonus after crunch',crunchBtn:'Big Crunch!',
+ crunchTip:'Tip: the more mass you swallow in this universe, the more Dark Matter you get. When growth slows down, it is time to crunch.',
+ dmNeed:x=>'Swallow '+x+' more in this universe to earn Dark Matter',dmNext:x=>'Next one in '+x,
+ shareH:'Share your record',copy:'Copy',copied:'Copied',statsH:'Records',dexH:'Swallowed things',achH:'Achievements',achSum:(a,b,p)=>a+'/'+b+' (mass +'+p+'%)',
+ kofi:'☕ Support the developer ($1+)',oSnd:'Sound effects',oBgm:'Music',oLang:'Language / 言語',oFx:'Screen shake',on:'ON',off:'OFF',langName:'English',
+ howH:'How to play',how:'Tap the screen to fire a <b>Tidal Pulse</b> (tapping a target directly hits harder). Targets in range get pulled in automatically. Spend mass on upgrades and go after bigger prey. Targets left alone <b>grow</b> tougher, but they are also worth more. Tap the <b>golden comet</b> for Gravity Fever. On PC, Space also pulses.',
+ saveNote:'Progress saves automatically in this browser. While closed, the hole keeps swallowing a little (up to 8 hours).',wipe:'Erase data and start over',wipeQ:'Really erase everything? This cannot be undone.',
+ prey:(a,b)=>'Prey: '+a+' – '+b,prey1:a=>'Prey: '+a,tooBig:n=>'"'+n+'" is too tough to come close. Train Gravity and Gravity Arms',preyNext:(n,l)=>'Next prey "'+n+'" appears at Event Horizon Lv'+l,
+ st:['Mass swallowed this universe','Mass swallowed in total','Things swallowed','Biggest prey','Rebirths','Best combo','Play time'],
+ u:{pull:'Gravity',size:'Event Horizon',arms:'Gravity Arms',tap:'Tidal Pulse',auto:'Auto Pulse',val:'Accretion Disk',spawn:'Gravity Well'},
+ ue:{pull:(a,b)=>'Shreds targets at '+a+'/s → '+b,size:(a,b)=>'Grow bigger; bigger prey appears. '+a+(b?' / Next: '+b:''),arms:(a,b)=>'Targets held at once '+a+' → '+b,
+  tap:(a,b)=>'Tap power '+a+' → '+b,auto:(a,b)=>'Auto pulses '+a+'/s → '+b,val:(a,b)=>'Mass gained ×'+a+' → ×'+b,spawn:(a,b)=>'Prey count & spawn speed '+a+' → '+b},
+ sizeNow:n=>'Now up to "'+n+'"',sizeNext:(n,l)=>'"'+n+'" at Lv'+l,max:'MAX',lv:'Lv',
+ newPrey:'New prey',ate:n=>'Swallowed a '+n,fever:s=>'Gravity Fever ×5  '+s+'s left',feverOn:'Gravity Fever!',feverSub:'Mass ×5 for 20 seconds',
+ welcome:'Welcome back',away:t=>'While you were away ('+t+'), your black hole kept swallowing.',
+ crunched:'A new universe is born',crunchedP:'You gained Dark Matter',combo:'COMBO',achGot:'Achievement',
+ hms:(h,m)=>(h?h+'h ':'')+m+'m',
+ shareT:(n,m,p)=>'I became a black hole and swallowed up to a '+n+'!\nMass swallowed: '+m+(p?' / Rebirths: '+p:'')+'\n#HungryBlackHole'}};
+const L=k=>T[lang][k];
+
+// ===== 大きな数の表示（日本語は万・億・兆…無量大数、英語は K M B…） =====
+const JU=['','万','億','兆','京','垓','𥝱','穣','溝','澗','正','載','極','恒河沙','阿僧祇','那由他','不可思議','無量大数'];
+const EU=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc','QaDc','QiDc','SxDc','SpDc','OcDc','NoDc','Vg'];
+function fmt(n){
+  if(!isFinite(n))return '∞';
+  if(n<1000)return n<100&&n%1?n.toFixed(1):String(Math.floor(n));
+  if(lang==='ja'){const k=Math.floor(Math.log10(n)/4);if(k<JU.length){const v=n/Math.pow(10,4*k);return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+JU[k]}}
+  else{const k=Math.floor(Math.log10(n)/3);if(k<EU.length){const v=n/Math.pow(10,3*k);return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+EU[k]}}
+  const e=Math.floor(Math.log10(n));return (n/Math.pow(10,e)).toFixed(2)+'e'+e;
+}
+
+// ===== セーブデータ =====
+const KEY='beg-blackhole';
+const fresh=()=>({m:0,tot:0,all:0,lv:{pull:0,size:0,arms:0,tap:0,auto:0,val:0,spawn:0},dm:0,pc:0,best:0,eat:[],n:0,ach:[],cmb:0,comets:0,play:0,ips:0,t:Date.now(),snd:1,bgm:1,fx:1,bm:'1',seen:0});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S=Object.assign(fresh(),s);S.lv=Object.assign(fresh().lv,s.lv||{})}}catch(e){}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+// ===== 強化 =====
+const UP=[
+ {id:'pull',c:8,r:1.15,col:'#ff9a3d'},
+ {id:'size',c:15,r:3.42,col:'#f1ecff'},
+ {id:'arms',c:100,r:6,max:19,col:'#9a6bff'},
+ {id:'tap',c:25,r:1.17,col:'#5fd6ff'},
+ {id:'auto',c:300,r:3.5,max:25,col:'#7dffb1'},
+ {id:'val',c:200,r:1.5,col:'#ffd36b'},
+ {id:'spawn',c:150,r:4,max:20,col:'#ff6b9a'}];
+const ICON={pull:'<circle cx="16" cy="16" r="5" fill="#000" stroke="#ff9a3d" stroke-width="2"/><path d="M16 3a13 13 0 0 1 13 13M3 16A13 13 0 0 1 16 3M16 29A13 13 0 0 1 3 16M29 16a13 13 0 0 1-13 13" fill="none" stroke="#ff9a3d" stroke-width="2" stroke-dasharray="4 4"/>',
+ size:'<circle cx="16" cy="16" r="12" fill="none" stroke="#f1ecff" stroke-width="2"/><circle cx="16" cy="16" r="6" fill="#f1ecff"/>',
+ arms:'<path d="M16 16C16 8 24 6 28 8M16 16C24 16 26 24 24 28M16 16C16 24 8 26 4 24M16 16C8 16 6 8 8 4" fill="none" stroke="#9a6bff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="4" fill="#000" stroke="#9a6bff" stroke-width="2"/>',
+ tap:'<circle cx="16" cy="16" r="4" fill="#5fd6ff"/><circle cx="16" cy="16" r="9" fill="none" stroke="#5fd6ff" stroke-width="2"/><circle cx="16" cy="16" r="14" fill="none" stroke="#5fd6ff" stroke-width="1.5" opacity=".5"/>',
+ auto:'<path d="M26 16a10 10 0 1 1-3-7" fill="none" stroke="#7dffb1" stroke-width="2.4" stroke-linecap="round"/><path d="M24 3v7h-7" fill="none" stroke="#7dffb1" stroke-width="2.4" stroke-linecap="round"/>',
+ val:'<ellipse cx="16" cy="16" rx="14" ry="5" fill="none" stroke="#ffd36b" stroke-width="2.4"/><circle cx="16" cy="16" r="5" fill="#000" stroke="#ffd36b" stroke-width="1.5"/>',
+ spawn:'<circle cx="8" cy="9" r="3" fill="#ff6b9a"/><circle cx="24" cy="8" r="2" fill="#ff6b9a"/><circle cx="25" cy="23" r="3.5" fill="#ff6b9a"/><circle cx="9" cy="24" r="2.5" fill="#ff6b9a"/><circle cx="16" cy="16" r="3" fill="#000" stroke="#ff6b9a" stroke-width="1.5"/>'};
+const UPm={};UP.forEach(u=>UPm[u.id]=u);
+const cost=(u,l)=>u.c*Math.pow(u.r,l);
+const costN=(u,l,n)=>u.c*Math.pow(u.r,l)*(Math.pow(u.r,n)-1)/(u.r-1);
+function capN(u,l,n){return u.max!=null?Math.max(0,Math.min(n,u.max-l)):n}
+function maxN(u,l,m){const n=Math.floor(Math.log(m*(u.r-1)/(u.c*Math.pow(u.r,l))+1)/Math.log(u.r));return capN(u,l,Math.max(0,n))}
+
+// 効果の式
+const achMult=()=>1+.05*S.ach.length;
+const dmMult=(d=S.dm)=>1+.1*d;
+const dpsAt=l=>3*(l+1)*Math.pow(2,Math.floor(l/15))*dmMult()*(fever>0?2:1);
+const armsAt=l=>1+l;
+const tapAt=(l,d)=>(1+l)*2+d*(.3+.05*l);
+const autoAt=l=>.4*l;
+const valAt=l=>(1+.2*l)*Math.pow(2,Math.floor(l/20));
+const spawnAt=l=>({max:6+l,gap:1.4/(1+.25*l)});
+const topTier=()=>Math.floor(S.lv.size/3);
+const tierHP=t=>10*Math.pow(40,t);
+const gainMult=()=>valAt(S.lv.val)*dmMult()*achMult()*(fever>0?5:1);
+const dmGainFor=tot=>Math.floor(Math.pow(tot/1e7,.25));
+
+// ===== 実績 =====
+const ACH=[
+ ['eat1','はじめの一口','First bite','何かを飲みこむ','Swallow anything',()=>S.n>=1],
+ ['city','都市、消滅','City gone','浮遊都市を飲みこむ','Swallow a Sky City',()=>(S.eat[2]||0)>0],
+ ['planet','惑星喰らい','Planet eater','惑星を飲みこむ','Swallow a Planet',()=>(S.eat[4]||0)>0],
+ ['star','光さえも','Not even light','恒星を飲みこむ','Swallow a Star',()=>(S.eat[6]||0)>0],
+ ['nebula','星のゆりかご','Star nursery','星雲を飲みこむ','Swallow a Nebula',()=>(S.eat[8]||0)>0],
+ ['galaxy','銀河の終わり','End of a galaxy','銀河を飲みこむ','Swallow a Galaxy',()=>(S.eat[9]||0)>0],
+ ['super','宇宙の大規模構造','Cosmic web','超銀河団を飲みこむ','Swallow a Supercluster',()=>(S.eat[11]||0)>0],
+ ['uni','宇宙ごと','The whole universe','宇宙を飲みこむ','Swallow a Universe',()=>(S.eat[12]||0)>0],
+ ['multi','その外側','Beyond','多元宇宙を飲みこむ','Swallow a Multiverse',()=>S.best>=13],
+ ['n100','食欲旺盛','Big appetite','合計100個飲みこむ','Swallow 100 things',()=>S.n>=100],
+ ['n1k','底なし','Bottomless','合計1,000個飲みこむ','Swallow 1,000 things',()=>S.n>=1000],
+ ['n10k','暴食','Gluttony','合計10,000個飲みこむ','Swallow 10,000 things',()=>S.n>=10000],
+ ['m1','億の重み','Heavyweight','合計1億の質量','100M mass in total',()=>S.all>=1e8],
+ ['m2','京の重み','Super heavy','合計1京の質量','10Qa mass in total',()=>S.all>=1e16],
+ ['m3','那由他の重み','Unthinkable','合計1那由他の質量','1e60 mass in total',()=>S.all>=1e60],
+ ['p1','ビッグクランチ','Big Crunch','はじめて転生する','Rebirth once',()=>S.pc>=1],
+ ['p5','輪廻する宇宙','Cyclic universe','5回転生する','Rebirth 5 times',()=>S.pc>=5],
+ ['p20','永劫回帰','Eternal return','20回転生する','Rebirth 20 times',()=>S.pc>=20],
+ ['comet','金色の尾','Golden tail','金色の彗星をつかまえる','Catch a golden comet',()=>S.comets>=1],
+ ['comet10','彗星ハンター','Comet hunter','金色の彗星を10回つかまえる','Catch 10 golden comets',()=>S.comets>=10],
+ ['combo','連打の嵐','Tap storm','コンボ50に届く','Reach a 50 combo',()=>S.cmb>=50],
+ ['arms','千手','Thousand hands','重力の腕を最大にする','Max out Gravity Arms',()=>S.lv.arms>=19]];
+
+// ===== キャンバス =====
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1,CX=0,CY=0,MIN=0,holeR=30,capR=100,maxR=500,bgCv=null,stars=[];
+function layout(){
+  DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  const p=$('panel').getBoundingClientRect();
+  let fw=W,fh=H,ox=0,oy=0;
+  if(p.left>10&&p.top<10){fw=p.left}else{fh=p.top}
+  const topPad=Math.min(110,fh*.22);
+  CX=ox+fw/2;CY=oy+topPad+(fh-topPad)/2;MIN=Math.min(fw,fh-topPad*.5);
+  maxR=Math.hypot(Math.max(CX,W-CX),Math.max(CY,H-CY))+40;
+  // 背景の星と星雲は一度だけ描いておく
+  bgCv=document.createElement('canvas');bgCv.width=cv.width;bgCv.height=cv.height;const b=bgCv.getContext('2d');b.scale(DPR,DPR);
+  const g=b.createRadialGradient(CX,CY,0,CX,CY,Math.max(W,H));g.addColorStop(0,'#140c2c');g.addColorStop(.5,'#08061a');g.addColorStop(1,'#030209');b.fillStyle=g;b.fillRect(0,0,W,H);
+  for(let i=0;i<5;i++){const x=Math.random()*W,y=Math.random()*H,r=150+Math.random()*250,n=b.createRadialGradient(x,y,0,x,y,r);const c=['#3b1d6e','#1d2d6e','#5a1d4e'][i%3];n.addColorStop(0,c+'55');n.addColorStop(1,c+'00');b.fillStyle=n;b.fillRect(0,0,W,H)}
+  stars=[];for(let i=0;i<Math.min(420,W*H/2500);i++){const a=Math.random()*TAU,d=Math.sqrt(Math.random())*maxR;stars.push({a,d,s:Math.random()*1.4+.3,tw:Math.random()*TAU})}
+  recalc();
+}
+function recalc(){holeR=MIN*(.05+.045*(1-Math.exp(-S.lv.size/14)));capR=holeR*2.4+MIN*.1}
+
+// ===== 獲物 =====
+let objs=[],parts=[],texts=[],rings=[],banner=null,shake=0,flash=0,time=0,spawnT=0,autoT=0,combo=0,lastTap=0,fever=0,comet=null,cometT=45,ipsAcc=0,ipsT=0,ips=S.ips||0;
+function rnd(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function hiTier(){const d=dpsAt(S.lv.pull)*armsAt(S.lv.arms);let hi=topTier();while(hi>0&&tierHP(hi)>d*90)hi--;return hi} // 強すぎて倒せない獲物は寄ってこない
+function pickTier(){
+  const hi=hiTier();
+  const lo=Math.max(0,hi-2),w=[];for(let t=lo;t<=hi;t++)w.push([t,Math.pow(2.2,t-lo)]);
+  let sum=w.reduce((a,b)=>a+b[1],0),x=Math.random()*sum;for(const[t,v]of w){if((x-=v)<=0)return t}return hi;
+}
+function spawn(t=pickTier()){
+  const hp=tierHP(t)*(.8+Math.random()*.4),seed=Math.random()*1e9|0,R=rnd(seed);
+  const pts=[];for(let i=0;i<9;i++)pts.push(.75+R()*.35);
+  objs.push({t,hp,max:hp,g:1,a:Math.random()*TAU,r:maxR,rot:R()*TAU,spin:(R()-.5)*1.2,seed,pts,cap:false,hit:0,x:0,y:0,R});
+}
+function objRadius(o){const top=topTier();return holeR*.55*Math.pow(.78,Math.max(0,top-o.t))*(1+.35*Math.log10(o.g))*(o.t>=8?1.25:1)}
+
+// ===== 音（Web Audio でその場で合成） =====
+const AU={ctx:null};let noiseBuf=null,lastSw=0;
+function audio(){
+  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+  try{AU.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const c=AU.ctx;AU.master=c.createGain();AU.master.gain.value=.8;AU.master.connect(c.destination);
+  AU.comp=c.createDynamicsCompressor();AU.comp.connect(AU.master);
+  AU.sfx=c.createGain();AU.sfx.gain.value=S.snd?.9:0;AU.sfx.connect(AU.comp);
+  AU.bgm=c.createGain();AU.bgm.gain.value=S.bgm?.32:0;AU.bgm.connect(AU.comp);
+  // BGMのやまびこ
+  AU.dl=c.createDelay(1);AU.dl.delayTime.value=.43;AU.fb=c.createGain();AU.fb.gain.value=.42;AU.dlf=c.createBiquadFilter();AU.dlf.frequency.value=1800;
+  AU.dl.connect(AU.dlf);AU.dlf.connect(AU.fb);AU.fb.connect(AU.dl);AU.dlf.connect(AU.bgm);
+  noiseBuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  bgmStart();
+}
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function sSwallow(big){ // big: 0〜1
+  const c=AU.ctx;if(!c||!S.snd)return;const now=c.currentTime;if(now-lastSw<.06)return;lastSw=now;
+  const dur=.35+big*1.1;
+  const n=c.createBufferSource();n.buffer=noiseBuf;const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=6;
+  f.frequency.setValueAtTime(3000-big*1200,now);f.frequency.exponentialRampToValueAtTime(80,now+dur);
+  const g=c.createGain();env(g,now,.02,.25+big*.25,dur);n.connect(f);f.connect(g);g.connect(AU.sfx);n.start(now,Math.random());n.stop(now+dur+.1);
+  const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(260-big*150,now);o.frequency.exponentialRampToValueAtTime(28,now+dur);
+  const g2=c.createGain();env(g2,now,.01,.35+big*.4,dur);o.connect(g2);g2.connect(AU.sfx);o.start(now);o.stop(now+dur+.1);
+  if(big>.6){const o3=c.createOscillator();o3.type='sawtooth';o3.frequency.setValueAtTime(55,now);o3.frequency.exponentialRampToValueAtTime(30,now+dur*1.4);const f3=c.createBiquadFilter();f3.frequency.value=300;const g3=c.createGain();env(g3,now,.05,.3,dur*1.4);o3.connect(f3);f3.connect(g3);g3.connect(AU.sfx);o3.start(now);o3.stop(now+dur*1.5)}
+}
+function sTap(k){const c=AU.ctx;if(!c||!S.snd)return;const now=c.currentTime;
+  const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(150+k*4,now);o.frequency.exponentialRampToValueAtTime(45,now+.18);const g=c.createGain();env(g,now,.005,.35,.18);o.connect(g);g.connect(AU.sfx);o.start(now);o.stop(now+.25);
+  const n=c.createBufferSource();n.buffer=noiseBuf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=900+k*30;f.Q.value=2;const g2=c.createGain();env(g2,now,.002,.12,.06);n.connect(f);f.connect(g2);g2.connect(AU.sfx);n.start(now,Math.random());n.stop(now+.1)}
+function sBuy(){const c=AU.ctx;if(!c||!S.snd)return;const now=c.currentTime;[660,990,1320].forEach((fq,i)=>{const o=c.createOscillator();o.type='triangle';o.frequency.value=fq;const g=c.createGain();env(g,now+i*.05,.005,.15,.12);o.connect(g);g.connect(AU.sfx);o.start(now+i*.05);o.stop(now+i*.05+.2)})}
+function sChime(){const c=AU.ctx;if(!c||!S.snd)return;const now=c.currentTime;[784,988,1175,1568,1976].forEach((fq,i)=>{const o=c.createOscillator();o.type='sine';o.frequency.value=fq;const g=c.createGain();env(g,now+i*.07,.005,.2,.6);o.connect(g);g.connect(AU.sfx);o.start(now+i*.07);o.stop(now+i*.07+.7)})}
+function sCrunch(){const c=AU.ctx;if(!c||!S.snd)return;const now=c.currentTime;
+  const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(40,now);o.frequency.exponentialRampToValueAtTime(900,now+1.6);const f=c.createBiquadFilter();f.frequency.setValueAtTime(200,now);f.frequency.exponentialRampToValueAtTime(5000,now+1.6);const g=c.createGain();g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.35,now+1.5);g.gain.exponentialRampToValueAtTime(.0001,now+1.7);o.connect(f);f.connect(g);g.connect(AU.sfx);o.start(now);o.stop(now+1.8);
+  setTimeout(()=>sSwallow(1),1600)}
+// BGM：Dマイナーの静かなパッドと、星のまたたきのようなアルペジオ
+const CH=[[50,53,57,62],[46,50,53,58],[41,45,48,53],[48,52,55,60]];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+let bgmTimer=0,nextBeat=0,beat=0;
+function bgmStart(){if(bgmTimer)return;nextBeat=AU.ctx.currentTime+.1;beat=0;bgmTimer=setInterval(bgmTick,50)}
+function bgmTick(){const c=AU.ctx;if(!c)return;const spb=60/76/2;
+  while(nextBeat<c.currentTime+.25){const t=nextBeat,ch=CH[Math.floor(beat/16)%4];
+    if(S.bgm){
+      if(beat%16===0){ch.forEach((m,i)=>{for(const det of[-6,6]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=det;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(900,t+3);f.frequency.linearRampToValueAtTime(380,t+spb*16);const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+1.8);g.gain.setValueAtTime(.035,t+spb*15);g.gain.exponentialRampToValueAtTime(.0001,t+spb*16+1.2);o.connect(f);f.connect(g);g.connect(AU.bgm);o.start(t);o.stop(t+spb*16+1.3)}});
+        const b=c.createOscillator();b.type='sine';b.frequency.value=mtof(ch[0]-12);const bg=c.createGain();env(bg,t,.4,.22,spb*14);b.connect(bg);bg.connect(AU.bgm);b.start(t);b.stop(t+spb*15)}
+      if(beat%8===4){const b=c.createOscillator();b.type='sine';b.frequency.setValueAtTime(mtof(ch[0]-24)*2,t);b.frequency.exponentialRampToValueAtTime(mtof(ch[0]-24),t+.3);const bg=c.createGain();env(bg,t,.01,.25,.6);b.connect(bg);bg.connect(AU.bgm);b.start(t);b.stop(t+.7)}
+      if(Math.random()<(beat%2?.35:.6)){const m=ch[Math.floor(Math.random()*4)]+24+(Math.random()<.3?12:0);const o=c.createOscillator();o.type='triangle';o.frequency.value=mtof(m);const g=c.createGain();env(g,t,.005,.05,.5);o.connect(g);g.connect(AU.bgm);g.connect(AU.dl);o.start(t);o.stop(t+.6)}
+    }
+    nextBeat+=spb;beat++}}
+
+// ===== 演出 =====
+const TCOL=['#a89a8c','#e8c86a','#ffd36b','#d8d8e0','#4aa8ff','#e8a060','#fff0a0','#8ff4ff','#ff7ad9','#c9b6ff','#9ab8ff','#b48cff','#ff9ae6'];
+const tcol=t=>t<13?TCOL[t]:'hsl('+((t*47)%360)+',90%,75%)';
+function burst(x,y,col,n,spd){for(let i=0;i<n&&parts.length<900;i++){const a=Math.random()*TAU,v=spd*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1+Math.random()*.6,col,s:1+Math.random()*2.5,pull:1})}}
+function addText(x,y,txt,col,size){if(texts.length<60)texts.push({x,y,txt,col,size,life:1.3})}
+function doShake(a){if(S.fx)shake=Math.max(shake,a)}
+
+function gain(v){S.m+=v;S.tot+=v;S.all+=v;ipsAcc+=v}
+function swallow(o){
+  const v=o.max*1.5*gainMult(); // 成長したぶんだけ質量も増える
+  gain(v);S.n++;S.eat[o.t]=(S.eat[o.t]||0)+1;
+  const top=topTier(),rel=Math.max(0,Math.min(1,1-(top-o.t)/3)),p=objPos(o);
+  burst(p.x,p.y,tcol(o.t),16+rel*50,120+rel*260);burst(CX,CY,'#ffe0b0',6+rel*20,80);
+  rings.push({r:holeR,life:1,col:tcol(o.t)});
+  addText(p.x,p.y-10,'+'+fmt(v),'#ffd36b',14+rel*10);
+  doShake(1.5+rel*rel*9);flash=Math.max(flash,rel*rel*.35);sSwallow(rel);
+  if(o.t>S.best){S.best=o.t;banner={h:L('ate')(tierName(o.t)),s:'+'+fmt(v),life:2.6,col:tcol(o.t)};doShake(12);flash=.5}
+  else if(rel>=1&&Math.random()<.15)addText(p.x,p.y-34,L('ate')(tierName(o.t)),'#fff',13);
+  o.dead=true;
+}
+function objPos(o){return{x:CX+Math.cos(o.a)*o.r,y:CY+Math.sin(o.a)*o.r*.92}}
+
+// ===== タップ =====
+function tapDmg(){return tapAt(S.lv.tap,dpsAt(S.lv.pull))}
+function pulse(manual,x,y){
+  const k=manual?1+Math.min(50,combo)*.04:1,dmg=tapDmg()*k;
+  let hitObj=null;
+  if(manual){let bd=1e9;for(const o of objs){if(o.dead)continue;const p=objPos(o),rr=objRadius(o)+22,d=Math.hypot(p.x-x,p.y-y);if(d<rr&&d<bd){bd=d;hitObj=o}}}
+  if(hitObj){hitObj.hp-=dmg*2;hitObj.hit=.25;hitObj.r=Math.max(holeR*1.2,hitObj.r-12);const p=objPos(hitObj);burst(p.x,p.y,tcol(hitObj.t),8,140);addText(p.x,p.y-16,fmt(dmg*2),'#5fd6ff',12)}
+  let any=false;for(const o of objs){if(o.dead||o===hitObj)continue;if(o.cap){o.hp-=dmg*(manual?.6:.3);o.hit=.15;any=true}else if(manual)o.r-=6}
+  for(const o of objs)if(!o.dead&&o.hp<=0)swallow(o);
+  rings.push({r:holeR*1.1,life:.6,col:manual?'#5fd6ff':'#7dffb1',thin:!manual});
+  if(manual){sTap(Math.min(30,combo));doShake(1.2)}
+}
+function onTap(x,y){
+  audio();if(!S.seen){S.seen=1;$('hint').hidden=true}
+  if(comet){const d=Math.hypot(comet.x-x,comet.y-y);if(d<50){catchComet();return}}
+  const now=performance.now()/1000;combo=now-lastTap<.7?combo+1:1;lastTap=now;if(combo>S.cmb)S.cmb=combo;
+  pulse(true,x,y);
+}
+function catchComet(){burst(comet.x,comet.y,'#ffd36b',80,300);comet=null;S.comets++;fever=20;banner={h:L('feverOn'),s:L('feverSub'),life:2.4,col:'#ffd36b'};sChime();doShake(6);flash=.3}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();onTap(e.clientX,e.clientY)});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/BUTTON|A/.test(document.activeElement.tagName)){e.preventDefault();onTap(CX+(Math.random()-.5)*holeR,CY+(Math.random()-.5)*holeR)}});
+
+// ===== 更新 =====
+function update(dt){
+  time+=dt;S.play+=dt;
+  if(fever>0)fever=Math.max(0,fever-dt);
+  const sp=spawnAt(S.lv.spawn);spawnT-=dt;
+  if(objs.length<sp.max&&spawnT<=0){spawn();spawnT=sp.gap*(.6+Math.random()*.8)}
+  if(objs.length===0)spawnT=Math.min(spawnT,.3);
+  // 捕まえる獲物を決める（近い順に重力の腕の数まで）
+  const arms=armsAt(S.lv.arms),dps=dpsAt(S.lv.pull);
+  const inR=objs.filter(o=>!o.dead&&o.r<=capR+4).sort((a,b)=>a.r-b.r);
+  objs.forEach(o=>o.cap=false);for(let i=0;i<Math.min(arms,inR.length);i++)inR[i].cap=true;
+  // 腕が空いていれば、近い獲物から範囲の中へ引きこむ。いっぱいなら外で順番待ち
+  let free=arms-Math.min(arms,inR.length),waiting=0;
+  objs.filter(o=>!o.dead&&!o.cap).sort((a,b)=>a.r-b.r).forEach(o=>{o.want=free>0?capR-6:0;if(free>0)free--});
+  for(const o of objs){
+    if(o.dead)continue;
+    o.hit=Math.max(0,o.hit-dt);o.rot+=o.spin*dt;
+    let w=46/Math.max(20,o.r);
+    if(o.cap){
+      o.hp-=dps*dt;
+      const tr=holeR*1.05+(capR-holeR)*Math.max(0,o.hp/o.max)*.95;o.r+=(tr-o.r)*Math.min(1,2.5*dt);w*=1.8;
+      if(Math.random()<dt*30*(.3+o.t/12)){const p=objPos(o);parts.push({x:p.x+(Math.random()-.5)*8,y:p.y+(Math.random()-.5)*8,vx:-Math.sin(o.a)*w*o.r*.6,vy:Math.cos(o.a)*w*o.r*.6,life:1.5,col:tcol(o.t),s:1+Math.random()*1.8,pull:3})}
+      if(o.hp<=0)swallow(o);
+    }else{
+      // 獲物は時間とともに成長する（最大10倍）。手ごわくなるが、そのぶん質量も増える
+      if(o.g<10){const ng=Math.min(10,o.g*Math.exp(.045*dt)),k=ng/o.g;o.g=ng;o.hp*=k;o.max*=k}
+      const hold=o.want||capR+14+waiting*9;
+      if(o.r>hold)o.r=Math.max(hold,o.r-(60+Math.sqrt(S.lv.pull)*6+(o.r-hold)*.9)*dt);
+      else if(!o.want)waiting++;
+    }
+    o.a+=w*dt;
+  }
+  objs=objs.filter(o=>!o.dead);
+  // 自動パルス
+  autoT+=dt*autoAt(S.lv.auto);while(autoT>=1){autoT-=1;pulse(false)}
+  // 金色の彗星
+  cometT-=dt;
+  if(!comet&&cometT<=0){const l=Math.random()<.5;comet={x:l?-40:W+40,y:H*(.15+Math.random()*.35),vx:(l?1:-1)*W/7,vy:H*.03,life:9};cometT=80+Math.random()*70}
+  if(comet){comet.x+=comet.vx*dt;comet.y+=comet.vy*dt;comet.life-=dt;if(Math.random()<.8)parts.push({x:comet.x,y:comet.y,vx:-comet.vx*.1+(Math.random()-.5)*30,vy:(Math.random()-.5)*30,life:.8,col:'#ffd36b',s:2,pull:0});if(comet.life<=0)comet=null}
+  // 粒子
+  for(const p of parts){
+    if(p.pull){const dx=CX-p.x,dy=CY-p.y,d=Math.hypot(dx,dy)+1,f=p.pull*9000/(d+40);p.vx+=(dx/d*f-dy/d*f*.6)*dt;p.vy+=(dy/d*f+dx/d*f*.6)*dt;p.vx*=1-1.2*dt;p.vy*=1-1.2*dt;if(d<holeR*.9)p.life=0}
+    else{p.vx*=1-2*dt;p.vy*=1-2*dt}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*.7}
+  parts=parts.filter(p=>p.life>0);
+  for(const t of texts){t.y-=26*dt;t.life-=dt}texts=texts.filter(t=>t.life>0);
+  for(const r of rings){r.r+=(r.thin?160:320)*dt;r.life-=dt*(r.thin?1.6:1.4)}rings=rings.filter(r=>r.life>0);
+  if(banner){banner.life-=dt;if(banner.life<=0)banner=null}
+  shake*=Math.pow(.02,dt);flash*=Math.pow(.05,dt);
+  if(time-lastTap>.9)combo=0;
+  ipsT+=dt;if(ipsT>=1){ips=ips*.85+ipsAcc/ipsT*.15;ipsAcc=0;ipsT=0;S.ips=ips}
+}
+
+// ===== 描画 =====
+function drawTier(c,t,rr,o){
+  const R=rnd(o?o.seed:t*99+7),g=o?o.g:1;
+  c.lineWidth=Math.max(1,rr*.06);
+  if(t===0){c.fillStyle='#857a70';c.beginPath();const p=o?o.pts:[1,.9,1,.85,1,.95,.8,1,.9];p.forEach((k,i)=>{const a=i/p.length*TAU;i?c.lineTo(Math.cos(a)*rr*k,Math.sin(a)*rr*k):c.moveTo(Math.cos(a)*rr*k,Math.sin(a)*rr*k)});c.closePath();c.fill();
+    c.fillStyle='#5e554e';for(let i=0;i<3;i++){c.beginPath();c.arc((R()-.5)*rr,(R()-.5)*rr,rr*(.12+R()*.12),0,TAU);c.fill()}
+    c.fillStyle='#ffb36b';c.globalAlpha*=.5;c.beginPath();c.arc(-rr*.3,-rr*.3,rr*.18,0,TAU);c.fill();c.globalAlpha/=.5}
+  else if(t===1){c.fillStyle='#3f6bd8';c.fillRect(-rr*1.1,-rr*.28,rr*.7,rr*.56);c.fillRect(rr*.4,-rr*.28,rr*.7,rr*.56);c.strokeStyle='#9cc0ff';c.strokeRect(-rr*1.1,-rr*.28,rr*.7,rr*.56);c.strokeRect(rr*.4,-rr*.28,rr*.7,rr*.56);
+    c.fillStyle='#e8c86a';c.fillRect(-rr*.4,-rr*.45,rr*.8,rr*.9);c.strokeStyle='#fff';c.beginPath();c.moveTo(0,-rr*.45);c.lineTo(0,-rr*.85);c.stroke();c.fillStyle='#ff5a5a';c.beginPath();c.arc(0,-rr*.88,rr*.08,0,TAU);c.fill()}
+  else if(t===2){ // 浮遊都市：成長するとビルが増える
+    c.fillStyle='#6b4e3a';c.beginPath();c.moveTo(-rr,0);c.lineTo(rr,0);c.lineTo(rr*.5,rr*.55);c.lineTo(0,rr*.9);c.lineTo(-rr*.5,rr*.5);c.closePath();c.fill();
+    c.fillStyle='#4d8a4a';c.fillRect(-rr,-rr*.06,rr*2,rr*.1);
+    const n=3+Math.floor(Math.log10(g)*6);for(let i=0;i<n;i++){const bx=-rr*.9+i*(rr*1.8/n),bw=rr*1.8/n*.8,bh=rr*(.35+R()*.6)*(1+Math.log10(g)*.5);
+      c.fillStyle='#2c3550';c.fillRect(bx,-bh,bw,bh);c.fillStyle='#ffd36b';for(let y=-bh+rr*.08;y<-rr*.06;y+=rr*.14)for(let x=bx+bw*.2;x<bx+bw*.8;x+=bw*.35)if(R()<.7)c.fillRect(x,y,bw*.18,rr*.06)}
+    c.strokeStyle='#8fd8ff55';c.beginPath();c.arc(0,0,rr*1.05,Math.PI,TAU);c.stroke()}
+  else if(t===3){c.fillStyle='#cfcfd8';c.beginPath();c.arc(0,0,rr,0,TAU);c.fill();c.fillStyle='#a8a8b4';for(let i=0;i<5;i++){c.beginPath();c.arc((R()-.5)*rr*1.3,(R()-.5)*rr*1.3,rr*(.1+R()*.18),0,TAU);c.fill()}
+    c.fillStyle='#0006';c.beginPath();c.arc(rr*.35,0,rr,-Math.PI/2,Math.PI/2);c.arc(rr*.1,0,rr*.97,Math.PI/2,-Math.PI/2,true);c.fill()}
+  else if(t===4){ // 惑星：成長すると夜景（文明）がひろがる
+    c.save();c.beginPath();c.arc(0,0,rr,0,TAU);c.clip();c.fillStyle='#2a6fd8';c.fillRect(-rr,-rr,rr*2,rr*2);c.fillStyle='#3fae5a';for(let i=0;i<4;i++){c.beginPath();c.ellipse((R()-.5)*rr*1.4,(R()-.5)*rr*1.4,rr*(.25+R()*.3),rr*(.15+R()*.2),R()*3,0,TAU);c.fill()}
+    c.fillStyle='#0008';c.beginPath();c.arc(rr*.5,0,rr*1.1,0,TAU);c.fill();c.fillStyle='#ffe27a';const n=Math.floor((g-1)*5);for(let i=0;i<n;i++){c.fillRect(rr*(.1+R()*.8),(R()-.5)*rr*1.6,rr*.06,rr*.06)}c.restore();
+    c.strokeStyle='#7fd0ff88';c.lineWidth=rr*.12;c.beginPath();c.arc(0,0,rr*1.04,0,TAU);c.stroke()}
+  else if(t===5){c.save();c.beginPath();c.arc(0,0,rr,0,TAU);c.clip();const cs=['#e8a060','#c87840','#f0c890','#b86030'];for(let i=-5;i<5;i++){c.fillStyle=cs[(i+5)%4];c.fillRect(-rr,i*rr*.2,rr*2,rr*.2)}c.restore();
+    c.strokeStyle='#f0d8b0aa';c.lineWidth=rr*.12;c.beginPath();c.ellipse(0,0,rr*1.7,rr*.4,.3,0,TAU);c.stroke()}
+  else if(t===6){const gr=c.createRadialGradient(0,0,0,0,0,rr*1.7);gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#fff2a0');gr.addColorStop(.6,'#ff9a3d88');gr.addColorStop(1,'#ff5a1a00');c.fillStyle=gr;c.beginPath();c.arc(0,0,rr*1.7,0,TAU);c.fill()}
+  else if(t===7){c.save();c.rotate(time*3);c.fillStyle='#8ff4ff44';for(const s of[1,-1]){c.beginPath();c.moveTo(0,0);c.lineTo(s*rr*.3,s*rr*2);c.lineTo(-s*rr*.3,s*rr*2);c.fill()}c.restore();
+    const gr=c.createRadialGradient(0,0,0,0,0,rr);gr.addColorStop(0,'#fff');gr.addColorStop(.3,'#8ff4ff');gr.addColorStop(1,'#8ff4ff00');c.fillStyle=gr;c.beginPath();c.arc(0,0,rr,0,TAU);c.fill()}
+  else if(t===8){for(const[col,dx,dy]of[['#ff7ad9',-.3,-.1],['#7a9aff',.3,.1],['#ffb36b',0,.3]]){const gr=c.createRadialGradient(dx*rr,dy*rr,0,dx*rr,dy*rr,rr);gr.addColorStop(0,col+'aa');gr.addColorStop(1,col+'00');c.fillStyle=gr;c.beginPath();c.arc(dx*rr,dy*rr,rr,0,TAU);c.fill()}
+    c.fillStyle='#fff';for(let i=0;i<6;i++){c.fillRect((R()-.5)*rr*1.4,(R()-.5)*rr*1.4,2,2)}}
+  else if(t===9||t===10){const k=t===9?1:5;for(let j=0;j<k;j++){c.save();if(t===10){c.translate((R()-.5)*rr*1.3,(R()-.5)*rr*1.3);c.scale(.4,.4)}c.rotate(time*.3);
+      const gr=c.createRadialGradient(0,0,0,0,0,rr*.4);gr.addColorStop(0,'#fff8e0');gr.addColorStop(1,'#c9b6ff00');c.fillStyle=gr;c.beginPath();c.arc(0,0,rr*.4,0,TAU);c.fill();
+      c.fillStyle='#c9b6ff';for(let arm=0;arm<2;arm++)for(let i=0;i<22;i++){const a=arm*Math.PI+i*.28,d=rr*(.15+i*.04);c.globalAlpha=.9-i*.03;c.fillRect(Math.cos(a)*d,Math.sin(a)*d*.8,2.2,2.2)}c.globalAlpha=1;c.restore()}}
+  else if(t===11){const ps=[];for(let i=0;i<8;i++)ps.push([(R()-.5)*rr*1.8,(R()-.5)*rr*1.8]);c.strokeStyle='#b48cff88';c.lineWidth=1.2;c.beginPath();for(let i=0;i<8;i++){const a=ps[i],b=ps[(i+3)%8];c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}c.stroke();
+    for(const p of ps){const gr=c.createRadialGradient(p[0],p[1],0,p[0],p[1],rr*.25);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#b48cff00');c.fillStyle=gr;c.beginPath();c.arc(p[0],p[1],rr*.25,0,TAU);c.fill()}}
+  else{const hue=t===12?300:(t*47)%360,gr=c.createRadialGradient(0,0,rr*.2,0,0,rr);gr.addColorStop(0,'hsla('+hue+',80%,20%,.3)');gr.addColorStop(.85,'hsla('+hue+',90%,60%,.35)');gr.addColorStop(1,'hsla('+hue+',90%,85%,.9)');c.fillStyle=gr;c.beginPath();c.arc(0,0,rr,0,TAU);c.fill();
+    c.fillStyle='#fff';for(let i=0;i<14;i++){const a=R()*TAU,d=R()*rr*.8;c.globalAlpha=.5+R()*.5;c.fillRect(Math.cos(a+time*.2)*d,Math.sin(a+time*.2)*d,2,2)}c.globalAlpha=1}
+}
+function drawHole(c){
+  const hr=holeR,spin=time*(.6+objs.filter(o=>o.cap).length*.15),hue=[0,-22,-45,190,215,160,265][S.pc%7];
+  const halo=c.createRadialGradient(CX,CY,hr,CX,CY,hr*4.2);halo.addColorStop(0,'hsla('+(25+hue)+',100%,60%,.35)');halo.addColorStop(.4,'hsla('+(280+hue)+',80%,40%,.12)');halo.addColorStop(1,'#0000');c.fillStyle=halo;c.beginPath();c.arc(CX,CY,hr*4.2,0,TAU);c.fill();
+  const tilt=-.18;
+  const ring=(back)=>{for(let k=0;k<7;k++){const rx=hr*(1.4+k*.2),ry=rx*.28;c.strokeStyle='hsla('+(40-k*6+hue)+',100%,'+(85-k*7)+'%,'+(.55-k*.06)+')';c.lineWidth=hr*.16;c.beginPath();c.ellipse(CX,CY,rx,ry,tilt,back?Math.PI:0,back?TAU:Math.PI);c.stroke()}
+    c.fillStyle='#fff';for(let i=0;i<26;i++){const a=(i/26)*TAU+spin*(1+(i%3)*.3),rx=hr*(1.4+(i%7)*.2);const s=Math.sin(a);if(back?s>0:s<=0)continue;const x=Math.cos(a)*rx,y=s*rx*.28;c.globalAlpha=.6;c.fillRect(CX+x*Math.cos(tilt)-y*Math.sin(tilt),CY+x*Math.sin(tilt)+y*Math.cos(tilt),2,2)}c.globalAlpha=1};
+  ring(true);
+  // 重力レンズで円盤の裏側が上に回りこんで見える
+  c.strokeStyle='hsla('+(35+hue)+',100%,75%,.55)';c.lineWidth=hr*.14;c.beginPath();c.ellipse(CX,CY-hr*.05,hr*1.32,hr*1.22,0,Math.PI*1.05,Math.PI*1.95);c.stroke();
+  c.fillStyle='#000';c.beginPath();c.arc(CX,CY,hr,0,TAU);c.fill();
+  c.strokeStyle='hsla('+(40+hue)+',100%,88%,.9)';c.lineWidth=2;c.beginPath();c.arc(CX,CY,hr*1.03,0,TAU);c.stroke();
+  ring(false);
+  // 吸いこみ範囲
+  c.strokeStyle='#ffffff14';c.setLineDash([4,8]);c.lineWidth=1;c.beginPath();c.arc(CX,CY,capR,0,TAU);c.stroke();c.setLineDash([]);
+}
+function draw(){
+  const c=cx;c.setTransform(DPR,0,0,DPR,0,0);c.drawImage(bgCv,0,0,W,H);
+  const sx=(Math.random()-.5)*shake*2,sy=(Math.random()-.5)*shake*2;c.translate(sx,sy);
+  // 星はゆっくり渦を巻く
+  c.fillStyle='#fff';for(const s of stars){const a=s.a+time*6/(s.d+60);c.globalAlpha=.35+.35*Math.sin(time*1.5+s.tw);c.fillRect(CX+Math.cos(a)*s.d,CY+Math.sin(a)*s.d,s.s,s.s)}c.globalAlpha=1;
+  // 捕まえた獲物を結ぶ重力の腕
+  for(const o of objs)if(o.cap){const p=objPos(o);const gr=c.createLinearGradient(CX,CY,p.x,p.y);gr.addColorStop(0,'#9a6bff00');gr.addColorStop(1,'#9a6bff88');c.strokeStyle=gr;c.lineWidth=2+Math.sin(time*10+o.seed)*1;c.beginPath();c.moveTo(CX,CY);c.quadraticCurveTo(CX+(p.x-CX)*.5-(p.y-CY)*.3,CY+(p.y-CY)*.5+(p.x-CX)*.3,p.x,p.y);c.stroke()}
+  drawHole(c);
+  for(const o of objs){
+    const p=objPos(o),rr=objRadius(o);if(p.x<-rr*3||p.x>W+rr*3||p.y<-rr*3||p.y>H+rr*3)continue;
+    const frac=Math.max(0,o.hp/o.max),st=o.cap?(1-frac)*.9:0,ang=Math.atan2(CY-p.y,CX-p.x);
+    c.save();c.translate(p.x,p.y);c.rotate(ang);c.scale(1+st,1-st*.45);c.rotate(-ang+o.rot);
+    if(o.hit>0)c.globalAlpha=.75;
+    drawTier(c,o.t,rr,o);c.restore();c.globalAlpha=1;
+    if(o.g>=9.9&&!o.cap){c.strokeStyle='#ff6b6baa';c.lineWidth=1.5;c.beginPath();c.arc(p.x,p.y,rr*1.35,0,TAU);c.stroke()}
+    if(o.cap||o.hp<o.max*.999){const bw=Math.max(26,rr*1.6);c.fillStyle='#0009';c.fillRect(p.x-bw/2,p.y+rr+6,bw,4);c.fillStyle=o.cap?'#ff9a3d':'#5fd6ff';c.fillRect(p.x-bw/2,p.y+rr+6,bw*frac,4)}
+    else if(o.g<10&&o.t>=2){c.fillStyle='#7dffb1';c.font='700 11px "Zen Kaku Gothic New",sans-serif';c.textAlign='center';c.fillText('▲',p.x,p.y-rr-6)}
+  }
+  for(const r of rings){c.strokeStyle=r.col;c.globalAlpha=Math.max(0,r.life)*.7;c.lineWidth=r.thin?1.5:3;c.beginPath();c.arc(CX,CY,r.r,0,TAU);c.stroke()}c.globalAlpha=1;
+  for(const p of parts){c.globalAlpha=Math.min(1,p.life);c.fillStyle=p.col;c.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}c.globalAlpha=1;
+  if(comet){const g=c.createRadialGradient(comet.x,comet.y,0,comet.x,comet.y,26);g.addColorStop(0,'#fff');g.addColorStop(.3,'#ffd36b');g.addColorStop(1,'#ffd36b00');c.fillStyle=g;c.beginPath();c.arc(comet.x,comet.y,26,0,TAU);c.fill()}
+  c.textAlign='center';
+  for(const t of texts){c.globalAlpha=Math.min(1,t.life);c.font='400 '+t.size+'px "Dela Gothic One",sans-serif';c.lineWidth=3;c.strokeStyle='#000a';c.strokeText(t.txt,t.x,t.y);c.fillStyle=t.col;c.fillText(t.txt,t.x,t.y)}c.globalAlpha=1;
+  if(combo>=3){c.font='400 16px "Dela Gothic One",sans-serif';c.fillStyle='#5fd6ff';c.fillText(L('combo')+' '+combo+'  ×'+(1+Math.min(50,combo)*.04).toFixed(2),CX,CY+holeR*2.2+capR*.15)}
+  c.setTransform(DPR,0,0,DPR,0,0);
+  if(banner){const a=Math.min(1,banner.life*2,(2.6-banner.life)*4);c.globalAlpha=Math.max(0,a);c.font='400 '+Math.min(34,W*.07)+'px "Dela Gothic One",sans-serif';c.lineWidth=5;c.strokeStyle='#000c';const y=CY-capR-20;c.strokeText(banner.h,CX,y);c.fillStyle=banner.col;c.fillText(banner.h,CX,y);c.font='700 15px "Zen Kaku Gothic New",sans-serif';c.strokeText(banner.s,CX,y+26);c.fillStyle='#fff';c.fillText(banner.s,CX,y+26);c.globalAlpha=1}
+  if(flash>.01){c.fillStyle='rgba(255,240,220,'+flash+')';c.fillRect(0,0,W,H)}
+}
+
+// ===== パネル =====
+let tab='up';
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));['up','pr','rec','set'].forEach(k=>$('pane-'+k).hidden=k!==tab);if(tab==='rec')buildRec();refresh()}));
+$('bm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.bm=b.dataset.n;refreshBM();refresh()});
+function refreshBM(){$('bm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===S.bm))}
+$('ups').innerHTML=UP.map(u=>'<button class="up" type="button" data-id="'+u.id+'"><span class="ic"><svg viewBox="0 0 32 32">'+ICON[u.id]+'</svg></span><span><span class="nm"></span><span class="ef"></span></span><span class="cs"></span></button>').join('');
+$('ups').addEventListener('click',e=>{const b=e.target.closest('.up');if(!b)return;buy(b.dataset.id)});
+function buyCount(u){const l=S.lv[u.id];if(S.bm==='max')return Math.max(1,maxN(u,l,S.m));return Math.max(1,capN(u,l,+S.bm))}
+function buy(id){audio();const u=UPm[id],l=S.lv[id];if(u.max!=null&&l>=u.max)return;const n=buyCount(u),c=costN(u,l,n);if(c>S.m+1e-9)return;
+  S.m-=c;S.lv[id]+=n;sBuy();if(id==='size'){recalc();if(Math.floor(l/3)<topTier()){banner={h:L('newPrey')+'：'+tierName(topTier()),s:'',life:2.6,col:tcol(topTier())};doShake(8);for(let i=0;i<2;i++)spawn(topTier())}}
+  refresh()}
+function effText(id,l,n){const E=T[lang].ue[id],nl=l+n;
+  switch(id){
+  case'pull':return E(fmt(dpsAt(l)),fmt(dpsAt(nl)));
+  case'size':{const t=Math.floor(l/3),nt=t+1;return E(L('sizeNow')(tierName(t)),L('sizeNext')(tierName(nt),nt*3))}
+  case'arms':return E(armsAt(l),armsAt(nl));
+  case'tap':{const d=dpsAt(S.lv.pull);return E(fmt(tapAt(l,d)),fmt(tapAt(nl,d)))}
+  case'auto':return E(autoAt(l).toFixed(1),autoAt(nl).toFixed(1));
+  case'val':return E(fmt(valAt(l)),fmt(valAt(nl)));
+  case'spawn':{const a=spawnAt(l),b=spawnAt(nl);return E(a.max+'/'+a.gap.toFixed(1)+'s',b.max+'/'+b.gap.toFixed(1)+'s')}}}
+function refresh(){
+  $('mass').textContent=fmt(S.m);$('ips').textContent=fmt(ips)+' /s';
+  const top=topTier(),hi=hiTier();$('prey').textContent=(hi?L('prey')(tierName(Math.max(0,hi-2)),tierName(hi)):L('prey1')(tierName(0)))+'　'+(hi<top?L('tooBig')(tierName(hi+1)):L('preyNext')(tierName(top+1),(top+1)*3));
+  $('feverBox').hidden=!(fever>0);if(fever>0)$('fever').textContent=L('fever')(Math.ceil(fever));
+  if(tab==='up'){document.querySelectorAll('.up').forEach(b=>{const id=b.dataset.id,u=UPm[id],l=S.lv[id],mx=u.max!=null&&l>=u.max,n=mx?0:buyCount(u),c=mx?0:costN(u,l,n),can=!mx&&c<=S.m;
+    b.querySelector('.nm').innerHTML=T[lang].u[id]+'<small>'+L('lv')+l+(n>1?' (+'+n+')':'')+'</small>';
+    b.querySelector('.ef').textContent=mx?'':effText(id,l,n||1);
+    b.querySelector('.cs').textContent=mx?L('max'):fmt(c);b.classList.toggle('can',can);b.classList.toggle('maxed',mx)})}
+  const g=dmGainFor(S.tot);$('prDot').hidden=!(g>=Math.max(1,S.dm*.5+1));
+  if(tab==='pr'){$('dmNow').textContent=fmt(S.dm);$('dmMult').textContent='×'+fmt(dmMult());$('dmGain').textContent='+'+fmt(g);$('dmAfter').textContent='×'+fmt(dmMult(S.dm+g));
+    $('crunch').disabled=g<1;
+    $('dmNext').textContent=g<1?L('dmNeed')(fmt(1e7-S.tot)):L('dmNext')(fmt(Math.max(0,Math.pow(g+1,1/.25)*1e7-S.tot)))}
+}
+$('crunch').addEventListener('click',()=>{const g=dmGainFor(S.tot);if(g<1)return;audio();sCrunch();
+  // 宇宙が一点に潰れる演出
+  for(const o of objs){const p=objPos(o);burst(p.x,p.y,tcol(o.t),20,200)}objs=[];flash=1;doShake(20);
+  S.dm+=g;S.pc++;S.m=0;S.tot=0;for(const k in S.lv)S.lv[k]=0;recalc();spawnT=1.5;save();
+  showModal(L('crunched'),L('crunchedP'),'+'+fmt(g)+' DM');refresh()});
+function showModal(h,p,v){$('mH').textContent=h;$('mP').textContent=p;$('mV').textContent=v;$('modal').hidden=false;$('mOk').focus()}
+$('mOk').addEventListener('click',()=>{$('modal').hidden=true;audio()});
+
+// 記録・図鑑・実績
+const dexCvs=[];
+function buildRec(){
+  const st=L('st'),hm=Math.floor(S.play/60);
+  const vals=[fmt(S.tot),fmt(S.all),fmt(S.n),S.n?tierName(S.best):'—',S.pc,S.cmb,T[lang].hms(Math.floor(hm/60),hm%60)];
+  $('stats').innerHTML=st.map((k,i)=>'<div class="kv"><span>'+k+'</span><b>'+vals[i]+'</b></div>').join('');
+  const maxT=Math.max(13,S.best+2);let h='';for(let t=0;t<maxT;t++){const n=S.eat[t]||0;h+='<div class="dex"><canvas width="112" height="112" data-t="'+t+'" data-k="'+(n?1:0)+'"></canvas><b>'+(n?tierName(t):'？？？')+'</b><span>'+(n?'×'+fmt(n):'')+'</span></div>'}
+  $('dex').innerHTML=h;
+  $('dex').querySelectorAll('canvas').forEach(cn=>{const c=cn.getContext('2d'),t=+cn.dataset.t;c.translate(56,56);c.scale(2,2);if(cn.dataset.k==='1')drawTier(c,t,t>=6?14:18,null);else{c.fillStyle='#2a2252';c.beginPath();c.arc(0,0,16,0,TAU);c.fill()}});
+  $('achs').innerHTML=ACH.map(a=>{const got=S.ach.includes(a[0]);return '<div class="ach'+(got?' got':'')+'"><i>'+(got?'★':'')+'</i><div><b>'+(lang==='ja'?a[1]:a[2])+'</b><span>'+(lang==='ja'?a[3]:a[4])+'</span></div></div>'}).join('');
+  $('achSum').textContent=T[lang].achSum(S.ach.length,ACH.length,S.ach.length*5);
+  makeShare();$('recDot').hidden=true;
+}
+function checkAch(){for(const a of ACH){if(!S.ach.includes(a[0])&&a[5]()){S.ach.push(a[0]);addText(CX,CY-capR-50,L('achGot')+'：'+(lang==='ja'?a[1]:a[2]),'#ffd36b',16);sChime();if(tab!=='rec')$('recDot').hidden=false;else buildRec()}}}
+
+// シェア
+const SHARE_URL='https://blue-earth-games.github.io/blackhole/';let shareBody='';
+function makeShare(){shareBody=L('shareT')(S.n?tierName(S.best):tierName(0),fmt(S.all),S.pc);const e=encodeURIComponent,full=shareBody+'\n'+SHARE_URL;
+  $('shareText').textContent=shareBody;$('shX').href='https://x.com/intent/post?text='+e(shareBody)+'&url='+e(SHARE_URL);
+  $('shTh').href='https://www.threads.net/intent/post?text='+e(full);$('shLine').href='https://line.me/R/share?text='+e(full);$('shCopy').textContent=L('copy')}
+$('shCopy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(shareBody+'\n'+SHARE_URL);b.textContent=L('copied')}catch(err){const r=document.createRange();r.selectNodeContents($('shareText'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}});
+
+// 設定
+function applyLang(){document.documentElement.lang=lang;document.title=L('title');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=L(el.dataset.i18n);if(typeof v==='string')el.textContent=v});
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{el.innerHTML=L(el.dataset.i18nHtml)});
+  $('langBtn').textContent=lang==='ja'?'EN':'JA';setOpts();if(tab==='rec')buildRec();refresh()}
+function setOpts(){const o=v=>v?L('on'):L('off');$('oSnd').textContent=o(S.snd);$('oBgm').textContent=o(S.bgm);$('oFx').textContent=o(S.fx);$('oLang').textContent=L('langName');
+  $('sndBtn').classList.toggle('off',!S.snd);$('bgmBtn').classList.toggle('off',!S.bgm);
+  if(AU.ctx){AU.sfx.gain.value=S.snd?.9:0;AU.bgm.gain.value=S.bgm?.32:0}}
+const toggleLang=()=>{lang=lang==='ja'?'en':'ja';try{localStorage.setItem('beg-lang',lang)}catch(e){}applyLang()};
+$('langBtn').addEventListener('click',e=>{e.currentTarget.blur();toggleLang()});$('oLang').addEventListener('click',toggleLang);
+const tg=k=>()=>{S[k]=S[k]?0:1;audio();setOpts();save()};
+$('sndBtn').addEventListener('click',tg('snd'));$('oSnd').addEventListener('click',tg('snd'));$('bgmBtn').addEventListener('click',tg('bgm'));$('oBgm').addEventListener('click',tg('bgm'));$('oFx').addEventListener('click',tg('fx'));
+$('wipe').addEventListener('click',()=>{if(!confirm(L('wipeQ')))return;const keep={snd:S.snd,bgm:S.bgm,fx:S.fx};S=Object.assign(fresh(),keep);objs=[];save();recalc();refresh();if(tab==='rec')buildRec()});
+
+// 留守のあいだの吸いこみ
+function offline(sec){if(sec<60||!(S.ips>0))return;const v=S.ips*Math.min(sec,28800)*.5;gain(v);ipsAcc=0;const m=Math.floor(Math.min(sec,28800)/60);showModal(L('welcome'),L('away')(T[lang].hms(Math.floor(m/60),m%60)),'+'+fmt(v))}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){offline((Date.now()-hiddenAt)/1000);hiddenAt=0;last=performance.now()}});
+addEventListener('pagehide',save);
+
+// ===== メインループ =====
+let last=performance.now(),uiT=0,achT=0,saveT=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  update(dt);draw();
+  uiT+=dt;if(uiT>.2){uiT=0;refresh()}
+  achT+=dt;if(achT>1){achT=0;checkAch()}
+  saveT+=dt;if(saveT>5){saveT=0;save()}
+  requestAnimationFrame(loop)}
+addEventListener('resize',layout);
+layout();refreshBM();applyLang();
+if(S.seen)$('hint').hidden=true;
+{const p=$('panel').getBoundingClientRect();$('hint').style.top=(p.top>10?p.top-40:H-50)+'px';if(p.left>10)$('hint').style.left=(p.left/2)+'px'}
+offline((Date.now()-S.t)/1000);
+for(let i=0;i<4;i++){spawn();objs[i].r=capR*(1.2+i*.5)}
+requestAnimationFrame(loop);
+</script>
+<script>if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<!-- アクセス解析（GoatCounter・Cookieなし） -->
+<script data-goatcounter="https://blue-earth-games.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
