@@ -136,6 +136,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
       <p class="small" id="dmNext" style="margin:8px 0"></p>
       <button class="big" id="crunch" type="button" data-i18n="crunchBtn">ビッグクランチ！</button>
     </div>
+    <div class="card"><h3 data-i18n="dsH">暗黒物質で強化</h3><p data-i18n="dsP">ここで使っても、上の倍率は下がらない。転生してもずっと残る。</p><div id="dups"></div></div>
     <div class="card"><p class="small" data-i18n="crunchTip" style="margin:0">ヒント：暗黒物質は「この宇宙で飲みこんだ質量」が多いほど増える。伸びが止まったら転生どき。</p></div>
   </div>
   <div class="body" id="pane-rec" hidden>
@@ -189,8 +190,10 @@ function roman(n){if(n>39)return String(n);const r=[['X',10],['IX',9],['V',5],['
 
 const T={
 ja:{title:'暴食のブラックホール',hint:'画面をタップして吸いこめ！',tUp:'強化',tPr:'転生',tRec:'記録',tSet:'設定',buyHint:'まとめ買い',
- crunchH:'ビッグクランチ',crunchP:'宇宙をまるごと一点に潰して、新しい宇宙で生まれ直す。強化と質量はリセットされるが、手に入れた暗黒物質が次の宇宙のすべてを強くする。',
- dmNow:'暗黒物質',dmMult:'いまの倍率（吸引力・獲得量）',dmGain:'転生でもらえる暗黒物質',dmAfter:'転生後の倍率',crunchBtn:'ビッグクランチ！',
+ crunchH:'ビッグクランチ',crunchP:'宇宙をまるごと一点に潰して、新しい宇宙で生まれ直す。強化と質量はリセットされるが、集めた暗黒物質が次の宇宙のすべてを強くする。暗黒物質は下の特別な強化にも使える。',
+ dmNow:'暗黒物質（使える分）',dmMult:'集めた暗黒物質の倍率（吸引力・獲得量）',dsH:'暗黒物質で強化',dsP:'ここで使っても、上の倍率は下がらない。転生してもずっと残る。',
+ du:{grav:'暗黒の引力',gain:'暗黒の円盤',start:'宇宙の種',arms:'生まれつきの腕',auto:'永久パルス'},
+ due:{grav:(a,b)=>'吸引力 ×'+a+' → ×'+b,gain:(a,b)=>'手に入る質量 ×'+a+' → ×'+b,start:(a,b)=>'転生した直後の質量 '+a+' → '+b,arms:(a,b)=>'重力の腕 +'+a+' → +'+b,auto:(a,b)=>'自動パルス 毎秒 +'+a+' → +'+b},dmGain:'転生でもらえる暗黒物質',dmAfter:'転生後の倍率',crunchBtn:'ビッグクランチ！',
  crunchTip:'ヒント：暗黒物質は「この宇宙で飲みこんだ質量」が多いほど増える。伸びが止まったら転生どき。',
  dmNeed:x=>'この宇宙であと '+x+' 飲みこむと暗黒物質が手に入る',dmNext:x=>'次の1個まで あと '+x,
  shareH:'記録をシェア',copy:'コピー',copied:'コピーした',statsH:'記録',dexH:'飲みこんだもの図鑑',achH:'実績',achSum:(a,b,p)=>a+'/'+b+'（獲得量 +'+p+'%）',
@@ -209,8 +212,10 @@ ja:{title:'暴食のブラックホール',hint:'画面をタップして吸い�
  hms:(h,m)=>(h?h+'時間':'')+m+'分',
  shareT:(n,m,p)=>'ブラックホールになって「'+n+'」まで飲みこんだ！\n飲みこんだ質量 '+m+(p?' / 転生 '+p+'回':'')+'\n#暴食のブラックホール'},
 en:{title:'Hungry Black Hole',hint:'Tap the screen to swallow!',tUp:'Upgrades',tPr:'Rebirth',tRec:'Records',tSet:'Settings',buyHint:'Buy amount',
- crunchH:'Big Crunch',crunchP:'Crush the whole universe into one point and be born again in a new one. Upgrades and mass reset, but the Dark Matter you gain makes everything stronger in the next universe.',
- dmNow:'Dark Matter',dmMult:'Current bonus (gravity & mass)',dmGain:'Dark Matter from a crunch',dmAfter:'Bonus after crunch',crunchBtn:'Big Crunch!',
+ crunchH:'Big Crunch',crunchP:'Crush the whole universe into one point and be born again in a new one. Upgrades and mass reset, but the Dark Matter you collect makes everything stronger in the next universe. You can also spend it on special upgrades below.',
+ dmNow:'Dark Matter (to spend)',dmMult:'Bonus from all Dark Matter collected (gravity & mass)',dsH:'Dark Matter upgrades',dsP:'Spending here does not lower the bonus above. These stay through every rebirth.',
+ du:{grav:'Dark Gravity',gain:'Dark Disk',start:'Seed of a Universe',arms:'Born with Arms',auto:'Eternal Pulse'},
+ due:{grav:(a,b)=>'Gravity ×'+a+' → ×'+b,gain:(a,b)=>'Mass gained ×'+a+' → ×'+b,start:(a,b)=>'Mass right after rebirth '+a+' → '+b,arms:(a,b)=>'Gravity Arms +'+a+' → +'+b,auto:(a,b)=>'Auto pulses +'+a+'/s → +'+b},dmGain:'Dark Matter from a crunch',dmAfter:'Bonus after crunch',crunchBtn:'Big Crunch!',
  crunchTip:'Tip: the more mass you swallow in this universe, the more Dark Matter you get. When growth slows down, it is time to crunch.',
  dmNeed:x=>'Swallow '+x+' more in this universe to earn Dark Matter',dmNext:x=>'Next one in '+x,
  shareH:'Share your record',copy:'Copy',copied:'Copied',statsH:'Records',dexH:'Swallowed things',achH:'Achievements',achSum:(a,b,p)=>a+'/'+b+' (mass +'+p+'%)',
@@ -243,9 +248,9 @@ function fmt(n){
 
 // ===== セーブデータ =====
 const KEY='beg-blackhole';
-const fresh=()=>({m:0,tot:0,all:0,lv:{pull:0,size:0,arms:0,tap:0,auto:0,val:0,spawn:0},dm:0,pc:0,best:0,eat:[],n:0,ach:[],cmb:0,comets:0,play:0,ips:0,t:Date.now(),snd:1,bgm:1,fx:1,bm:'1',seen:0});
+const fresh=()=>({m:0,tot:0,all:0,lv:{pull:0,size:0,arms:0,tap:0,auto:0,val:0,spawn:0},dm:0,dmt:0,dlv:{grav:0,gain:0,start:0,arms:0,auto:0},pc:0,best:0,eat:[],n:0,ach:[],cmb:0,comets:0,play:0,ips:0,t:Date.now(),snd:1,bgm:1,fx:1,bm:'1',seen:0});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S=Object.assign(fresh(),s);S.lv=Object.assign(fresh().lv,s.lv||{})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S=Object.assign(fresh(),s);S.lv=Object.assign(fresh().lv,s.lv||{});S.dlv=Object.assign(fresh().dlv,s.dlv||{});if(s.dmt==null)S.dmt=S.dm}}catch(e){}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 // ===== 強化 =====
@@ -272,16 +277,20 @@ function maxN(u,l,m){const n=Math.floor(Math.log(m*(u.r-1)/(u.c*Math.pow(u.r,l))
 
 // 効果の式
 const achMult=()=>1+.05*S.ach.length;
-const dmMult=(d=S.dm)=>1+.1*d;
-const dpsAt=l=>3*(l+1)*Math.pow(2,Math.floor(l/15))*dmMult()*(fever>0?2:1);
-const armsAt=l=>1+l;
+const dmMult=(d=S.dmt)=>1+.1*d;
+// 暗黒物質で買う強化（整数の暗黒物質で払う）
+const DUP=[{id:'grav',c:2,r:4,max:10,ic:'pull'},{id:'gain',c:2,r:4,max:10,ic:'val'},{id:'start',c:3,r:5,max:10,ic:'size'},{id:'arms',c:10,r:4,max:5,ic:'arms'},{id:'auto',c:5,r:3,max:10,ic:'auto'}];
+const dcost=u=>Math.ceil(u.c*Math.pow(u.r,S.dlv[u.id]));
+const startMass=(l=S.dlv.start)=>l?Math.pow(10,3*l-1):0;
+const dpsAt=l=>3*(l+1)*Math.pow(2,Math.floor(l/15))*dmMult()*Math.pow(1.5,S.dlv.grav)*(fever>0?2:1);
+const armsAt=l=>1+l+S.dlv.arms;
 const tapAt=(l,d)=>(1+l)*2+d*(.3+.05*l);
-const autoAt=l=>.4*l;
+const autoAt=l=>.4*l+.5*S.dlv.auto;
 const valAt=l=>(1+.2*l)*Math.pow(2,Math.floor(l/20));
 const spawnAt=l=>({max:6+l,gap:1.4/(1+.25*l)});
 const topTier=()=>Math.floor(S.lv.size/3);
 const tierHP=t=>10*Math.pow(40,t);
-const gainMult=()=>valAt(S.lv.val)*dmMult()*achMult()*(fever>0?5:1);
+const gainMult=()=>valAt(S.lv.val)*dmMult()*Math.pow(1.5,S.dlv.gain)*achMult()*(fever>0?5:1);
 const dmGainFor=tot=>Math.floor(Math.pow(tot/1e7,.25));
 
 // ===== 実績 =====
@@ -401,7 +410,7 @@ function burst(x,y,col,n,spd){for(let i=0;i<n&&parts.length<900;i++){const a=Mat
 function addText(x,y,txt,col,size){if(texts.length<60)texts.push({x,y,txt,col,size,life:1.3})}
 function doShake(a){if(S.fx)shake=Math.max(shake,a)}
 
-function gain(v){S.m+=v;S.tot+=v;S.all+=v;ipsAcc+=v}
+function gain(v){S.m=Math.min(1e300,S.m+v);S.tot=Math.min(1e300,S.tot+v);S.all=Math.min(1e300,S.all+v);ipsAcc+=v}
 function swallow(o){
   const v=o.max*1.5*gainMult(); // 成長したぶんだけ質量も増える
   gain(v);S.n++;S.eat[o.t]=(S.eat[o.t]||0)+1;
@@ -578,6 +587,9 @@ $('bm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
 function refreshBM(){$('bm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===S.bm))}
 $('ups').innerHTML=UP.map(u=>'<button class="up" type="button" data-id="'+u.id+'"><span class="ic"><svg viewBox="0 0 32 32">'+ICON[u.id]+'</svg></span><span><span class="nm"></span><span class="ef"></span></span><span class="cs"></span></button>').join('');
 $('ups').addEventListener('click',e=>{const b=e.target.closest('.up');if(!b)return;buy(b.dataset.id)});
+$('dups').innerHTML=DUP.map(u=>'<button class="up" type="button" data-id="'+u.id+'"><span class="ic"><svg viewBox="0 0 32 32">'+ICON[u.ic]+'</svg></span><span><span class="nm"></span><span class="ef"></span></span><span class="cs"></span></button>').join('');
+$('dups').addEventListener('click',e=>{const b=e.target.closest('.up');if(!b)return;const u=DUP.find(x=>x.id===b.dataset.id),c=dcost(u);if((u.max!=null&&S.dlv[u.id]>=u.max)||c>S.dm)return;
+  audio();S.dm-=c;S.dlv[u.id]++;sBuy();save();refresh()});
 function buyCount(u){const l=S.lv[u.id];if(S.bm==='max')return Math.max(1,maxN(u,l,S.m));return Math.max(1,capN(u,l,+S.bm))}
 function buy(id){audio();const u=UPm[id],l=S.lv[id];if(u.max!=null&&l>=u.max)return;const n=buyCount(u),c=costN(u,l,n);if(c>S.m+1e-9)return;
   S.m-=c;S.lv[id]+=n;sBuy();if(id==='size'){recalc();if(Math.floor(l/3)<topTier()){banner={h:L('newPrey')+'：'+tierName(topTier()),s:'',life:2.6,col:tcol(topTier())};doShake(8);for(let i=0;i<2;i++)spawn(topTier())}}
@@ -595,19 +607,23 @@ function refresh(){
   $('mass').textContent=fmt(S.m);$('ips').textContent=fmt(ips)+' /s';
   const top=topTier(),hi=hiTier();$('prey').textContent=(hi?L('prey')(tierName(Math.max(0,hi-2)),tierName(hi)):L('prey1')(tierName(0)))+'　'+(hi<top?L('tooBig')(tierName(hi+1)):L('preyNext')(tierName(top+1),(top+1)*3));
   $('feverBox').hidden=!(fever>0);if(fever>0)$('fever').textContent=L('fever')(Math.ceil(fever));
-  if(tab==='up'){document.querySelectorAll('.up').forEach(b=>{const id=b.dataset.id,u=UPm[id],l=S.lv[id],mx=u.max!=null&&l>=u.max,n=mx?0:buyCount(u),c=mx?0:costN(u,l,n),can=!mx&&c<=S.m;
+  if(tab==='up'){$('ups').querySelectorAll('.up').forEach(b=>{const id=b.dataset.id,u=UPm[id],l=S.lv[id],mx=u.max!=null&&l>=u.max,n=mx?0:buyCount(u),c=mx?0:costN(u,l,n),can=!mx&&c<=S.m;
     b.querySelector('.nm').innerHTML=T[lang].u[id]+'<small>'+L('lv')+l+(n>1?' (+'+n+')':'')+'</small>';
     b.querySelector('.ef').textContent=mx?'':effText(id,l,n||1);
     b.querySelector('.cs').textContent=mx?L('max'):fmt(c);b.classList.toggle('can',can);b.classList.toggle('maxed',mx)})}
-  const g=dmGainFor(S.tot);$('prDot').hidden=!(g>=Math.max(1,S.dm*.5+1));
-  if(tab==='pr'){$('dmNow').textContent=fmt(S.dm);$('dmMult').textContent='×'+fmt(dmMult());$('dmGain').textContent='+'+fmt(g);$('dmAfter').textContent='×'+fmt(dmMult(S.dm+g));
+  const g=dmGainFor(S.tot);$('prDot').hidden=!(g>=Math.max(1,S.dmt*.5+1));
+  if(tab==='pr'){$('dmNow').textContent=fmt(S.dm);$('dmMult').textContent='×'+fmt(dmMult());$('dmGain').textContent='+'+fmt(g);$('dmAfter').textContent='×'+fmt(dmMult(S.dmt+g));
+    $('dups').querySelectorAll('.up').forEach(b=>{const u=DUP.find(x=>x.id===b.dataset.id),l=S.dlv[u.id],mx=u.max!=null&&l>=u.max,c=dcost(u),can=!mx&&c<=S.dm,E=T[lang].due[u.id];
+      const ef=u.id==='grav'||u.id==='gain'?E(fmt(Math.pow(1.5,l)),fmt(Math.pow(1.5,l+1))):u.id==='start'?E(fmt(startMass(l)),fmt(startMass(l+1))):u.id==='auto'?E((l*.5).toFixed(1),((l+1)*.5).toFixed(1)):E(l,l+1);
+      b.querySelector('.nm').innerHTML=T[lang].du[u.id]+'<small>'+L('lv')+l+'</small>';b.querySelector('.ef').textContent=mx?'':ef;
+      b.querySelector('.cs').textContent=mx?L('max'):fmt(c)+' DM';b.classList.toggle('can',can);b.classList.toggle('maxed',mx)});
     $('crunch').disabled=g<1;
     $('dmNext').textContent=g<1?L('dmNeed')(fmt(1e7-S.tot)):L('dmNext')(fmt(Math.max(0,Math.pow(g+1,1/.25)*1e7-S.tot)))}
 }
 $('crunch').addEventListener('click',()=>{const g=dmGainFor(S.tot);if(g<1)return;audio();sCrunch();
   // 宇宙が一点に潰れる演出
   for(const o of objs){const p=objPos(o);burst(p.x,p.y,tcol(o.t),20,200)}objs=[];flash=1;doShake(20);
-  S.dm+=g;S.pc++;S.m=0;S.tot=0;for(const k in S.lv)S.lv[k]=0;recalc();spawnT=1.5;save();
+  S.dm+=g;S.dmt+=g;S.pc++;S.m=startMass();S.tot=0;for(const k in S.lv)S.lv[k]=0;recalc();spawnT=1.5;save();
   showModal(L('crunched'),L('crunchedP'),'+'+fmt(g)+' DM');refresh()});
 function showModal(h,p,v){$('mH').textContent=h;$('mP').textContent=p;$('mV').textContent=v;$('modal').hidden=false;$('mOk').focus()}
 $('mOk').addEventListener('click',()=>{$('modal').hidden=true;audio()});

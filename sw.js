@@ -1,6 +1,6 @@
 // オフラインでも遊べるようにするためのサービスワーカー
 // ゲームを更新したら VERSION の数字を上げると、みんなのスマホに新しい版が届きます
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'blackhole-' + VERSION;
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
